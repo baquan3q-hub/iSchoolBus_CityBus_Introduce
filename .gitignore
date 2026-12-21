@@ -10,3 +10,6 @@ scripts/out/
 # Partner term list for scripts/scan.mjs and the one-off GLB renamer: kept on this laptop only
 scripts/private/
 scripts/rename_glb.py
+
+.vercel
+.env*
