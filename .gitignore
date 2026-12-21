@@ -1,0 +1,12 @@
+# Gemini API key (scripts/tts-gemini.mjs): never commit
+.env.local
+.env
+.env*
+node_modules/
+dist/
+.vercel/
+*.log
+scripts/out/
+# Partner term list for scripts/scan.mjs and the one-off GLB renamer: kept on this laptop only
+scripts/private/
+scripts/rename_glb.py

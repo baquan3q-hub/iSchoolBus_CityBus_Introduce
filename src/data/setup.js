@@ -1,0 +1,62 @@
+// Thiết lập: 6 setup steps before a school year. No voice; length = reading time.
+// Step 6 notes the route tools generically ("công cụ xếp tuyến"); no algorithm claim on the web (boss's final script, 21/12/2026).
+export const SETUP = [
+  {
+    id: 'T1', title: 'Khai báo trường', hour: 9.5,
+    cam: { t: [-5, 0, -36], d: 130, az: 250, el: 50 }, cam2: { t: [-5, 0, -36], d: 110, az: 267, el: 46 },
+    bus: { route: 'am', at: 'depot' },
+    text: 'Thông tin trường, lớp và học sinh được đưa lên hệ thống.',
+    card: { what: 'Khai báo trường, lớp, học sinh', who: 'Nhà trường', next: 'Đơn vị vận hành kiểm tra dữ liệu' },
+    roles: ['tr', 'dh'],
+  },
+  {
+    id: 'T2', title: 'Tuyến và điểm đón', hour: 10,
+    cam: { t: [300, 0, -10], d: 420, az: 190, el: 54 }, cam2: { t: [290, 0, -10], d: 540, az: 184, el: 56 },
+    bus: { route: 'am', at: 'depot' }, trail: { route: 'am', upto: 1, t: [0.1, 0.6] }, pins: ['an', 'chung', 'binh', 'school'],
+    ui: [{ img: 'xep_tuyen', f: 'screen' }],
+    text: 'Khai báo tuyến xe và các điểm đón trả trên bản đồ.',
+    card: { what: 'Tuyến và điểm đón trả', who: 'Đơn vị vận hành', next: 'Gắn điểm đón cho từng tuyến' },
+    roles: ['dh'],
+  },
+  {
+    id: 'T3', title: 'Xe và nhà xe', hour: 10.5,
+    cam: { t: [602, 0, -44], d: 110, az: 206, el: 34 }, cam2: { t: [602, 0, -44], d: 90, az: 226, el: 30 },
+    bus: { route: 'am', at: 'depot' },
+    text: 'Khai báo xe, số chỗ và nhà xe vận hành.',
+    card: { what: 'Xe, số chỗ, nhà xe', who: 'Nhà xe', next: 'Xe sẵn sàng cho từng tuyến' },
+    roles: ['nx', 'dh'],
+  },
+  {
+    id: 'T4', title: 'Giám sinh, tài xế', hour: 11,
+    cam: { t: [0, 1.4, 0], d: 22, az: 75, el: 14, follow: 'bus' }, cam2: { t: [0, 1.4, 0], d: 18, az: 95, el: 12, follow: 'bus' },
+    bus: { route: 'am', at: 'depot', door: [[0.1, 0.9]] },
+    crowd: [{ at: [600, -50], n: 1, c: 'gs', spread: 0 }, { at: [598, -51], n: 1, c: 'gs', spread: 0 }],
+    ui: [{ img: 'v_hanhtrinh', f: 'phone' }],
+    text: 'Phân công giám sinh, tài xế cho từng xe.',
+    card: { what: 'Phân công giám sinh, tài xế', who: 'Giám sinh, Tài xế', next: 'Nhận lịch chuyến trên app' },
+    roles: ['gs', 'nx', 'dh'],
+  },
+  {
+    id: 'T5', title: 'Link đăng ký', hour: 13,
+    cam: { t: [-5, 0, -32], d: 120, az: 250, el: 40 }, cam2: { t: [200, 0, -20], d: 430, az: 241, el: 52 },
+    bus: { route: 'am', at: 'depot' },
+    flows: [
+      { from: 'truong', to: 'nhaMinh', role: 'ph', t: 0.3 }, { from: 'truong', to: 'nhaAn', role: 'ph', t: 0.36, chip: 'none' },
+      { from: 'truong', to: 'nhaBinh', role: 'ph', t: 0.42, chip: 'none' }, { from: 'truong', to: 'nhaKhoi', role: 'ph', t: 0.48, chip: 'none' },
+    ],
+    ui: [{ img: 'n_dangky', f: 'screen' }],
+    text: 'Nhà trường gửi link đăng ký tới phụ huynh qua các kênh quen thuộc.',
+    card: { what: 'Gửi link đăng ký', who: 'Phụ huynh', next: 'Phụ huynh đăng ký trên điện thoại' },
+    roles: ['tr', 'ph'],
+  },
+  {
+    id: 'T6', title: 'Xếp tuyến', hour: 14,
+    cam: { t: [300, 0, -10], d: 300, az: 190, el: 50 }, cam2: { t: [290, 0, -6], d: 560, az: 184, el: 56 },
+    bus: { route: 'am', at: 'depot' }, trail: { route: 'am', upto: 1, t: [0.15, 0.6] }, pins: ['an', 'chung', 'binh', 'school'],
+    ui: [{ img: 'xep_tuyen', f: 'screen' }, { img: 'u_dangky_theoxe', f: 'screen', at: 0.5 }],
+    text: 'Xếp học sinh vào tuyến, chuyến theo nhu cầu thực tế và số chỗ của xe.',
+    note: ['Hệ thống hỗ trợ công cụ xếp tuyến'],
+    card: { what: 'Xếp tuyến theo nhu cầu thực tế', who: 'Phụ huynh', next: 'Phụ huynh xác nhận tuyến, điểm, giờ đón' },
+    roles: ['dh', 'ph'],
+  },
+].map((s) => ({ ...s, kind: 'setup', ch: 2 }));
