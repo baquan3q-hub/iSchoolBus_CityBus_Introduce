@@ -301,6 +301,8 @@ async function boot() {
     loadEl.insertAdjacentHTML('beforeend', `<div class="err">Không nạp được mô hình 3D (public/models/*.glb). ${String(e.message || e).slice(0, 200)}</div>`);
     return;
   }
+  // models are in: the big music files download and decode while the scene is built and warmed up behind the curtain
+  sound?.loadLate();
   scene.add(out.campus.scene, out.city.scene);
   bus = createBus(scene, out.bus, out.cabin);
   const screenTex = await new THREE.TextureLoader().loadAsync('ui/u_bangchung_dieuhanh.jpg').catch(() => null);
@@ -320,7 +322,6 @@ async function boot() {
   frame(0);
   await sound?.loaded;
   sound?.prefetch(tour.st.list.map((s) => s.vo));
-  sound?.loadLate();
   ready = true; readyAt = performance.now();
   loadEl.classList.add('done');
   setTimeout(() => { loadEl.style.display = 'none'; }, 700);
