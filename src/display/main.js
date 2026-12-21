@@ -129,7 +129,7 @@ function enterStep(step) {
 
 // ---------- one frame ----------
 // dt drives the camera and motion (kept small so a slow frame never jumps the view); tourDt drives the tour clock,
-// which may catch up a little more so the picture stays with the voice after a slow frame
+// which keeps up with real time so the picture stays with the voice after slow frames
 function frame(dt, tourDt = dt) {
   const st = tour.st;
   if (!FILM) natural = tour.tick(tourDt) || false;
@@ -162,7 +162,8 @@ function frame(dt, tourDt = dt) {
   renderer.render(scene, camera);
   labels.render(scene, camera);
   hud.update({ step, key, mode: st.mode, arg: st.arg, i: st.i, n: st.list.length, p, tsec, dur, hour, show: { hud: toggles.hud, subs: toggles.subs, ui: toggles.ui } });
-  sound?.update({ key, step, tsec, dur, playing: st.playing, speed: st.speed, natural, chapterEntry, intro: st.mode === 'quytrinh' && st.i === 0 });
+  const follow = sound?.update({ key, step, tsec, dur, playing: st.playing, speed: st.speed, natural, chapterEntry, intro: st.mode === 'quytrinh' && st.i === 0 });
+  if (follow && !FILM && st.playing) st.t = Math.max(0, Math.min(st.t + follow, dur - 0.01)); // picture keeps with the voice
   natural = false;
 }
 
@@ -188,7 +189,9 @@ function loop(now) {
   const raw = Math.max(0, (now - last) / 1000); last = now;
   countFps(now);
   autoQuality(now, raw);
-  frame(Math.min(0.1, raw), Math.min(0.25, raw));
+  // the tour clock follows real time (up to 2 s per frame): a covered or background window only gets about one frame
+  // a second, and the voice, which plays on the audio clock, must not be pulled back each time
+  frame(Math.min(0.1, raw), Math.min(2, raw));
 }
 
 // ---------- state for the panel ----------

@@ -152,6 +152,7 @@ export function createSound() {
   return {
     loaded,
     // every frame. s: { key, step, tsec, dur, playing, speed, natural (step entered by playing on), chapterEntry, intro }
+    // Returns how far (s) the tour clock should move to stay with the voice, 0 when it is in step.
     update(s) {
       if (ctx.state !== 'running') { prevKey = s.key; prevT = s.tsec; return; }
       const newStep = s.key !== prevKey;
@@ -176,17 +177,21 @@ export function createSound() {
       const inVo = clip && vt >= 0 && vt < (s.step.voDur || 0) + 0.1;
       if (clip !== voClip) { voStop(); voClip = clip; }
       const vb = clip ? voBuffer(clip) : null;
+      let follow = 0;
       if (vb && s.playing && inVo) {
-        // where the clip should be vs where it is; restart only on a real drift (a jump, a long stall),
-        // and never after its end (it just finishes on its own)
+        // While the voice talks it is the clock: a slow or throttled frame makes the picture follow the voice
+        // (returned to the caller), and the voice restarts only on a real jump (> 1.5 s), a speed change, or a new
+        // clip. Never after its end (it just finishes on its own).
         const pos = voNode ? voNode.vt0 + (ctx.currentTime - voNode.at) * voNode.rate : -1;
-        if (vt < vb.duration - 0.05 && (!voNode || voNode.rate !== s.speed || Math.abs(pos - vt) > 0.3)) voStart(vb, vt, s.speed);
+        if (vt < vb.duration - 0.05 && (!voNode || voNode.rate !== s.speed || Math.abs(pos - vt) > 1.5)) voStart(vb, vt, s.speed);
+        else if (voNode && pos < vb.duration && Math.abs(pos - vt) > 0.08) follow = pos - vt; // small gaps: audio clock granularity, leave them
       } else if (voNode && (!s.playing || !inVo)) voStop();
 
       const d = (s.playing ? 1 : DUCK) * (inVo && s.playing ? VO_DIP : 1);
       if (d !== ducked) { duck.gain.setTargetAtTime(d, ctx.currentTime, 0.3); ducked = d; }
       voDip = inVo;
       prevKey = s.key; prevT = s.tsec; prevPlaying = s.playing;
+      return follow;
     },
     // load the voice clips ahead (tour order), so later steps start at once
     prefetch(clips) { prefetchRaw([...new Set(clips.filter(Boolean))]); },
