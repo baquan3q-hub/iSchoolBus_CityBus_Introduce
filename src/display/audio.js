@@ -2,8 +2,9 @@
 //   music: intro sting on the first tour step, a looping bed (never restarted per step), outro on the end step
 //   SFX:   pop when a card appears, whoosh entering a new chapter, chime on the end step, soft tick on each flow arrival.
 //          SFX fire only while playing across their time, never on seeks.
-//   voice: one <audio> routed through Web Audio, starts VO_START s into the step, follows the speed, resyncs on drift;
-//          music dips while the voice talks. On by default; the panel turns it off.
+//   voice: small MP3 clips (vo/Sxx.mp3) fetched ahead and played as Web Audio buffers, VO_START s into the step,
+//          following the speed, restarted only on a real drift; music dips while the voice talks. On by default; the
+//          panel turns it off. The WAVs (vo/Sxx.wav) feed the exported film's mix.
 // Edge started with --autoplay-policy=no-user-gesture-required (booth/serve.ps1) plays at once; otherwise the first click
 // or key on the TV window unlocks audio.
 import { VO_START } from '../ui/hud.js';
@@ -29,7 +30,7 @@ export function createSound() {
   const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
   const set = { on: true, music: 0.8, sfx: 0.8, voice: true, vol: 1, ...saved };
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return { loaded: Promise.resolve(), update() {}, apply() {}, state: () => ({ ...set, unlocked: false, missing: true }) };
+  if (!AC) return { loaded: Promise.resolve(), update() {}, apply() {}, prefetch() {}, state: () => ({ ...set, unlocked: false, missing: true }) };
 
   const ctx = new AC();
   const limiter = ctx.createDynamicsCompressor();
@@ -46,10 +47,40 @@ export function createSound() {
     catch (e) { console.warn(`sound: audio/${n}.mp3 not loaded`, e); }
   }));
 
-  // voice element
-  const vo = new Audio(); vo.preload = 'auto'; vo.preservesPitch = true;
-  const voSrc = ctx.createMediaElementSource(vo); voSrc.connect(voBus);
-  let voClip = null;
+  // ---------- voice ----------
+  // Clips play as decoded buffers on the audio clock: they start at once at the right offset, with no network or
+  // media-pipeline wait (an <audio> element took 0.3-0.5 s to restart after each resync and kept falling behind).
+  // The small MP3s are fetched ahead in tour order; only the last few clips stay decoded.
+  const voRaw = {}, voDec = new Map(), voDecoding = {}, voFailed = {};
+  let voClip = null, voNode = null; // voNode: { src, gain, at (ctx time), vt0 (clip time at `at`), rate }
+  const fetchRaw = (c) => (voRaw[c] ||= fetch(`vo/${c}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }));
+  function voBuffer(c) {
+    if (voDec.has(c)) { const b = voDec.get(c); voDec.delete(c); voDec.set(c, b); return b; }
+    if (!voDecoding[c] && !voFailed[c]) {
+      voDecoding[c] = fetchRaw(c)
+        .then((raw) => ctx.decodeAudioData(raw.slice(0)))
+        .then((b) => { voDec.set(c, b); while (voDec.size > 4) voDec.delete(voDec.keys().next().value); })
+        .catch((e) => { voFailed[c] = true; console.warn(`sound: vo/${c}.mp3 not loaded`, e); })
+        .finally(() => { delete voDecoding[c]; });
+    }
+    return null;
+  }
+  async function prefetchRaw(clips) { for (const c of clips) { try { await fetchRaw(c); } catch { /* retried when its step plays */ delete voRaw[c]; } } }
+  function voStop() {
+    if (!voNode) return;
+    const { src, gain } = voNode, now = ctx.currentTime;
+    gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.linearRampToValueAtTime(0, now + 0.03);
+    try { src.stop(now + 0.04); } catch { /* already stopped */ }
+    voNode = null;
+  }
+  function voStart(b, vt, rate) {
+    voStop();
+    const now = ctx.currentTime, src = ctx.createBufferSource(), gain = ctx.createGain();
+    src.buffer = b; src.playbackRate.value = rate; src.connect(gain); gain.connect(voBus);
+    gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(1, now + 0.02); // no click on a resync
+    src.start(now, vt);
+    voNode = { src, gain, at: now, vt0: vt, rate };
+  }
 
   function applyLevels() {
     const now = ctx.currentTime;
@@ -143,20 +174,22 @@ export function createSound() {
       const clip = set.voice && s.step.vo ? s.step.vo : null;
       const vt = s.tsec - VO_START - (s.step.lead || 0);
       const inVo = clip && vt >= 0 && vt < (s.step.voDur || 0) + 0.1;
-      if (clip !== voClip) { voClip = clip; if (clip) { vo.src = `vo/${clip}.wav`; vo.load(); } else vo.pause(); }
-      if (clip) {
-        if (s.playing && inVo) {
-          if (Math.abs(vo.playbackRate - s.speed) > 1e-3) vo.playbackRate = s.speed;
-          if (vo.readyState >= 1 && Math.abs(vo.currentTime - vt) > 0.25) vo.currentTime = vt;
-          if (vo.paused) vo.play().catch(() => {});
-        } else if (!vo.paused) vo.pause();
-      }
+      if (clip !== voClip) { voStop(); voClip = clip; }
+      const vb = clip ? voBuffer(clip) : null;
+      if (vb && s.playing && inVo) {
+        // where the clip should be vs where it is; restart only on a real drift (a jump, a long stall),
+        // and never after its end (it just finishes on its own)
+        const pos = voNode ? voNode.vt0 + (ctx.currentTime - voNode.at) * voNode.rate : -1;
+        if (vt < vb.duration - 0.05 && (!voNode || voNode.rate !== s.speed || Math.abs(pos - vt) > 0.3)) voStart(vb, vt, s.speed);
+      } else if (voNode && (!s.playing || !inVo)) voStop();
 
       const d = (s.playing ? 1 : DUCK) * (inVo && s.playing ? VO_DIP : 1);
       if (d !== ducked) { duck.gain.setTargetAtTime(d, ctx.currentTime, 0.3); ducked = d; }
       voDip = inVo;
       prevKey = s.key; prevT = s.tsec; prevPlaying = s.playing;
     },
+    // load the voice clips ahead (tour order), so later steps start at once
+    prefetch(clips) { prefetchRaw([...new Set(clips.filter(Boolean))]); },
     apply(patch) { Object.assign(set, patch); applyLevels(); showHint(); if (set.on) ctx.resume().then(showHint).catch(() => {}); },
     state: () => ({ on: set.on, music: set.music, sfx: set.sfx, voice: set.voice, vol: set.vol, unlocked: ctx.state === 'running' }),
   };

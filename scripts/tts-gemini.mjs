@@ -135,6 +135,8 @@ for (const s of list) {
   console.log(`${s.vo} (${voice})`);
   writeFileSync(raw, await tts(spoken(s.text), voice));
   finish(raw, resolve(VO_DIR, `${s.vo}.wav`));
+  // the web plays a small MP3 copy (the WAV stays for the exported film's mix)
+  run(['-loglevel', 'error', '-i', resolve(VO_DIR, `${s.vo}.wav`), '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '96k', resolve(VO_DIR, `${s.vo}.mp3`)]);
 }
 
 // durations -> the VO table in steps.js (step length and subtitles follow)

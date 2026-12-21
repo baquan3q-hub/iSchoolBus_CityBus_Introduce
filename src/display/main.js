@@ -128,9 +128,11 @@ function enterStep(step) {
 }
 
 // ---------- one frame ----------
-function frame(dt) {
+// dt drives the camera and motion (kept small so a slow frame never jumps the view); tourDt drives the tour clock,
+// which may catch up a little more so the picture stays with the voice after a slow frame
+function frame(dt, tourDt = dt) {
   const st = tour.st;
-  if (!FILM) natural = tour.tick(dt) || false;
+  if (!FILM) natural = tour.tick(tourDt) || false;
   const step = tour.step, dur = tour.dur, p = tour.p, tsec = st.t, key = tour.key;
   if (key !== lastKey || force) { enterStep(step); lastKey = key; force = false; }
 
@@ -168,12 +170,25 @@ function frame(dt) {
 let fps = 0, fpsN = 0, fpsT = performance.now();
 function countFps(now) { fpsN++; if (now - fpsT >= 1000) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; } }
 
+// Weak screens: if Cao stays under 40 fps for 3 s, drop to Vừa for this visit (not saved, so the next visit
+// tries Cao again). Off for film, for ?q=, for automated browsers, and once anyone picks a quality by hand.
+let aqT = 0, aqN = 0, aqOff = FILM || !!Q.get('q') || navigator.webdriver, readyAt = 0;
+function autoQuality(now, raw) {
+  if (aqOff || !ready || toggles.quality !== 'high' || document.hidden || raw > 0.5 || now - readyAt < 3000) { aqT = 0; return; }
+  if (!aqT) { aqT = now; aqN = 0; return; }
+  aqN++;
+  if (now - aqT < 3000) return;
+  const f = aqN * 1000 / (now - aqT); aqT = 0;
+  if (f < 40) { aqOff = true; toggles.quality = 'mid'; stage.setQuality('mid'); props?.setQuality('mid'); console.info(`quality: Vừa (${f.toFixed(0)} fps on Cao)`); }
+}
+
 let last = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  const raw = Math.max(0, (now - last) / 1000); last = now;
   countFps(now);
-  frame(dt);
+  autoQuality(now, raw);
+  frame(Math.min(0.1, raw), Math.min(0.25, raw));
 }
 
 // ---------- state for the panel ----------
@@ -195,7 +210,7 @@ function chapterJump(ch) {
 function setToggle(k, v) {
   if (!(k in toggles)) return;
   toggles[k] = v;
-  if (k === 'quality') { stage.setQuality(v === 'mid' ? 'mid' : 'high'); props?.setQuality(v); }
+  if (k === 'quality') { aqOff = true; stage.setQuality(v === 'mid' ? 'mid' : 'high'); props?.setQuality(v); }
   if (k === 'idle') tour.st.idle = !!v;
   if (k === 'sign' && out) out.sign.forEach((o) => { o.visible = !!v; });
   if (k === 'labels') labelsEl.classList.toggle('off', !v);
@@ -252,6 +267,28 @@ window.addEventListener('keydown', (e) => {
   sendState();
 });
 
+// Compile every shader and upload every texture while the loading curtain is up, hidden objects included
+// (the full-size bus, flow lines, pins...). Without it the first time one of them shows, mid-tour, the browser
+// stalls for about a second on a first visit and the voice falls out of step.
+async function warmUp() {
+  const hidden = [];
+  scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+  try { await renderer.compileAsync(scene, camera); } catch { /* older drivers: compile on first draw */ }
+  const seen = new Set();
+  const up = (v) => { if (v?.isTexture && !seen.has(v)) { seen.add(v); try { renderer.initTexture(v); } catch { /* skip */ } } };
+  scene.traverse((o) => {
+    const mats = !o.material ? [] : Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      for (const v of Object.values(m)) up(v);
+      if (m.uniforms) for (const u of Object.values(m.uniforms)) up(u?.value);
+    }
+  });
+  // one real draw (shadow pass included) with everything shown, so the depth variants are ready as well
+  stage.dirtyShadow();
+  renderer.render(scene, camera);
+  for (const o of hidden) o.visible = false;
+}
+
 // ---------- boot ----------
 async function boot() {
   try {
@@ -275,10 +312,12 @@ async function boot() {
   if (start) tour.gotoId(start);
   // warm the shaders on a first frame before the curtain lifts
   frame(0);
-  try { await renderer.compileAsync(scene, camera); } catch { /* older drivers: compile on first draw */ }
+  await warmUp();
+  stage.dirtyShadow();
   frame(0);
   await sound?.loaded;
-  ready = true;
+  sound?.prefetch(tour.st.list.map((s) => s.vo));
+  ready = true; readyAt = performance.now();
   loadEl.classList.add('done');
   setTimeout(() => { loadEl.style.display = 'none'; }, 700);
 
