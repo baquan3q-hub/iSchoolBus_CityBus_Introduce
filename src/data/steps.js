@@ -27,7 +27,7 @@ export const CHAPTERS = [
 ];
 
 const VO = { S01: 20.47, S02: 9.89, S03: 6.37, S04: 12.85, S05: 4.92, S06: 4.56, S07: 7.44, S08: 10.73, S09: 6.13, S10: 11.87, S11: 6.13, S12: 7.87,
-  S13: 10.58, S14: 11.23, S15: 7.98, S16: 12.36, S17: 10.3, S18: 11.32, S19: 6.47, S20: 4.7, S21: 13.6, S22: 8.71, S23: 9.22, S24: 9.98 };
+  S13: 10.58, S14: 11.23, S15: 7.98, S16: 12.36, S17: 10.3, S18: 11.32, S19: 6.47, S20: 4.7, S21: 13.6, S22: 8.71, S23: 9.22, S24: 10.18 };
 
 // School stop: the bus door faces the main gate opening; walkers go door -> kerb -> gate -> just inside the yard
 // (places.js GATE). Walk speed is physical (scene/props.js), so the end points stay close to the gate.
@@ -400,7 +400,7 @@ export const STEPS = [
     ],
     bus: { route: 'pm', from: [380, 11], to: [520, 11], move: 'lin' },
     end: true,
-    text: 'Xe chung cho học sinh, dữ liệu chung cho các bên, hướng tới một thành phố xanh hơn. Liberal đồng hành cùng các em trên đường tới trường an toàn, vui vẻ.',
+    text: 'Xe chung cho học sinh, dữ liệu chung cho các bên, hướng tới một thành phố xanh hơn. iSchoolBus đồng hành cùng các em trên đường tới trường an toàn, vui vẻ.',
     vo: 'S24', roles: ['ph', 'hs', 'gs', 'tr', 'nx', 'dh', 'cq'],
     phao: { say: 'Thông điệp khép lại. Mời khách thử bảng điều khiển: chọn vai hoặc tình huống.', avoid: 'Không nêu tên đối tác, địa danh.' },
   },

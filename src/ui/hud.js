@@ -151,7 +151,7 @@ export function createHUD(root) {
     dirs.innerHTML = (step.dir || []).map(([a, b]) => `<div><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('');
     plist.innerHTML = step.list ? `<h3>Nền tảng iSchoolBus</h3>${step.list.map((x) => `<div><i>✓</i>${esc(x)}</div>`).join('')}` : '';
     endcard.innerHTML = step.end ? '<div class="l">Xe chung cho học sinh · Dữ liệu chung cho các bên</div>'
-      + '<div class="l big">Đồng hành cùng các em trên đường tới trường an toàn, vui vẻ</div>'
+      + '<div class="l big">iSchoolBus đồng hành cùng các em<br>trên đường tới trường an toàn, vui vẻ</div>'
       + '<div class="logos"><img src="logos/Logo_Liberal-Goc.svg" alt="Liberal"><img src="logos/iSchoolBus_logo_color_1024.png" alt="iSchoolBus"></div>' : '';
     // legend
     const on = new Set(step.roles || ROLES.map((r) => r.id));
