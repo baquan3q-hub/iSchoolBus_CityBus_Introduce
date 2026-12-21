@@ -150,7 +150,7 @@ export async function loadCity(renderer, onProgress = () => {}, clear = [], road
   const draco = new DRACOLoader().setDecoderPath('./draco/');
   const loader = new GLTFLoader().setDRACOLoader(draco);
   const files = ['bus', 'campus', 'city', 'street'];
-  const got = { bus: 0, campus: 0, city: 0, street: 0 }, total = { bus: 4.0e6, campus: 11.1e6, city: 26.7e6, street: 0.08e6 };
+  const got = { bus: 0, campus: 0, city: 0, street: 0 }, total = { bus: 0.42e6, campus: 1.49e6, city: 3.86e6, street: 0.08e6 };
   const report = () => onProgress(Object.values(got).reduce((a, b) => a + b, 0) / Object.values(total).reduce((a, b) => a + b, 0));
   const [bus, campus, city, street] = await Promise.all(files.map((n) => loader.loadAsync(`./models/${n}.glb`, (e) => {
     got[n] = e.loaded; if (e.total) total[n] = e.total; report();
