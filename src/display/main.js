@@ -320,6 +320,7 @@ async function boot() {
   frame(0);
   await sound?.loaded;
   sound?.prefetch(tour.st.list.map((s) => s.vo));
+  sound?.loadLate();
   ready = true; readyAt = performance.now();
   loadEl.classList.add('done');
   setTimeout(() => { loadEl.style.display = 'none'; }, 700);

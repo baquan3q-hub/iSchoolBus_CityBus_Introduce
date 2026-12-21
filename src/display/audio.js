@@ -13,6 +13,7 @@ const BED_START = 8.6;
 const GAIN = { intro: 1.0, bed: 0.32, outro: 0.2 };
 const MASTER = 2.2, DUCK = 0.35, VO_DIP = 0.5;
 const FILES = ['intro', 'bed', 'outro', 'pop', 'whoosh', 'chime'];
+const LATE = ['bed', 'outro'];
 const SFX = { pop: 0.45, whoosh: 0.35, chime: 0.5, tick: 0.12 };
 const SETTINGS_KEY = 'citybus-sound';
 
@@ -30,7 +31,7 @@ export function createSound() {
   const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
   const set = { on: true, music: 0.8, sfx: 0.8, voice: true, vol: 1, ...saved };
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return { loaded: Promise.resolve(), update() {}, apply() {}, prefetch() {}, state: () => ({ ...set, unlocked: false, missing: true }) };
+  if (!AC) return { loaded: Promise.resolve(), update() {}, apply() {}, prefetch() {}, loadLate() {}, state: () => ({ ...set, unlocked: false, missing: true }) };
 
   const ctx = new AC();
   const limiter = ctx.createDynamicsCompressor();
@@ -42,10 +43,14 @@ export function createSound() {
   const voBus = ctx.createGain(); voBus.connect(master);
 
   const buf = {};
-  const loaded = Promise.all(FILES.map(async (n) => {
+  const loadFile = async (n) => {
     try { buf[n] = await ctx.decodeAudioData(await (await fetch(`audio/${n}.mp3`)).arrayBuffer()); }
     catch (e) { console.warn(`sound: audio/${n}.mp3 not loaded`, e); }
-  }));
+  };
+  // the big music files (bed ~3 MB, outro) wait until the 3D scene is up, so they do not share the first-visit
+  // bandwidth with the models; a track asked for before its file arrives starts on the first frame after it does
+  const loaded = Promise.all(FILES.filter((n) => !LATE.includes(n)).map(loadFile));
+  let late = null;
 
   // ---------- voice ----------
   // Clips play as decoded buffers on the audio clock: they start at once at the right offset, with no network or
@@ -165,7 +170,7 @@ export function createSound() {
 
       // music
       const want = s.step.end ? 'outro' : s.intro && s.tsec < BED_START ? 'intro' : 'bed';
-      if (!track || track.name !== want) {
+      if ((!track || track.name !== want) && (buf[want] || !track)) { // next file not here yet: keep the current track
         if (want === 'intro') startTrack('intro', s.tsec, 0.05, 0.6);
         else if (want === 'outro') startTrack('outro', s.tsec, jumped ? 0.8 : 2.5, jumped ? 0.6 : 2.5);
         else startTrack('bed', track?.name === 'intro' ? Math.max(0, s.tsec - BED_START) : 0, jumped ? 0.8 : 1.2, track?.name === 'outro' ? 1.5 : 0.3);
@@ -195,6 +200,8 @@ export function createSound() {
     },
     // load the voice clips ahead (tour order), so later steps start at once
     prefetch(clips) { prefetchRaw([...new Set(clips.filter(Boolean))]); },
+    // after the scene is ready: fetch the big music files
+    loadLate() { return (late ||= Promise.all(LATE.map(loadFile))); },
     apply(patch) { Object.assign(set, patch); applyLevels(); showHint(); if (set.on) ctx.resume().then(showHint).catch(() => {}); },
     state: () => ({ on: set.on, music: set.music, sfx: set.sfx, voice: set.voice, vol: set.vol, unlocked: ctx.state === 'running' }),
   };
