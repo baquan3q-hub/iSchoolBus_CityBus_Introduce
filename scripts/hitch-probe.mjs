@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
 
-const URL = process.argv[2] || 'https://ischoolbus-citybus-introduce.vercel.app/display';
+const URL = process.argv[2] || 'https://ischoolbus-cityschoolbus.vercel.app/display';
 const SPEED = 4;
 const BROWSER = [
   process.env.CAPTURE_BROWSER,

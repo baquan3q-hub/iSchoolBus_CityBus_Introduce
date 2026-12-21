@@ -6,7 +6,7 @@
 
 *An interactive 3D web tour and a narrated film that walk visitors through one day of a city-wide school bus service: registration, routing, the morning run, operations, the afternoon run and management.*
 
-[**▶ Xem bản chạy thật**](https://ischoolbus-citybus-introduce.vercel.app) · [Màn TV](https://ischoolbus-citybus-introduce.vercel.app/display) · [Bảng điều khiển](https://ischoolbus-citybus-introduce.vercel.app/control)
+[**▶ Xem bản chạy thật**](https://ischoolbus-cityschoolbus.vercel.app) · [Màn TV](https://ischoolbus-cityschoolbus.vercel.app/display) · [Bảng điều khiển](https://ischoolbus-cityschoolbus.vercel.app/control)
 
 ![three.js](https://img.shields.io/badge/three.js-0.187-black?logo=threedotjs) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white) ![Blender](https://img.shields.io/badge/Blender-5.3-F5792A?logo=blender&logoColor=white) ![Gemini TTS](https://img.shields.io/badge/voice-Gemini%20TTS-1A73E8) ![Vercel](https://img.shields.io/badge/deploy-Vercel-000?logo=vercel) ![Built with Claude Code](https://img.shields.io/badge/built%20with-Claude%20Code-D97757)
 
